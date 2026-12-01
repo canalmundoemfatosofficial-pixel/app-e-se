@@ -8,12 +8,12 @@ function ytId(url) {
 }
 
 export default function DilemaPage({ id, nav }) {
-  const [dilema, setDilema]       = useState(null);
-  const [posicao, setPosicao]     = useState(null);
-  const [texto, setTexto]         = useState('');
-  const [enviado, setEnviado]     = useState(false);
-  const [jaVotou, setJaVotou]     = useState(false);
-  const [loading, setLoading]     = useState(false);
+  const [dilema, setDilema]   = useState(null);
+  const [posicao, setPosicao] = useState(null);
+  const [texto, setTexto]     = useState('');
+  const [enviado, setEnviado] = useState(false);
+  const [jaVotou, setJaVotou] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const sessaoId = getSessaoId();
 
@@ -32,9 +32,9 @@ export default function DilemaPage({ id, nav }) {
 
   const videoId = ytId(dilema.videoUrl);
   const opcoes = [
-    { key: 'A', label: dilema.opcaoA, emoji: '👍' },
-    { key: 'B', label: dilema.opcaoB, emoji: '👎' },
-    { key: 'C', label: dilema.opcaoC, emoji: '🤔' },
+    { key: 'A', label: dilema.opcaoA },
+    { key: 'B', label: dilema.opcaoB },
+    { key: 'C', label: dilema.opcaoC },
   ];
 
   async function enviar() {
@@ -90,20 +90,21 @@ export default function DilemaPage({ id, nav }) {
         <span className="ese-tag">E SE?</span>
         <h1>{dilema.titulo}</h1>
         {dilema.descricao && (
-          <p style={{ color: 'var(--muted)', fontSize: 14, marginBottom: videoId ? 16 : 0 }}>
+          <p style={{ marginTop: 10, color: 'var(--muted2)', fontSize: 14 }}>
             {dilema.descricao}
           </p>
         )}
-        {videoId && (
-          <div className="yt-embed">
-            <iframe
-              src={`https://www.youtube.com/embed/${videoId}`}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope"
-              allowFullScreen
-            />
-          </div>
-        )}
       </div>
+
+      {videoId && (
+        <div className="yt-embed" style={{ marginBottom: 24 }}>
+          <iframe
+            src={`https://www.youtube.com/embed/${videoId}`}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope"
+            allowFullScreen
+          />
+        </div>
+      )}
 
       {dilema.rodada > 1 && (
         <div className="rodada-info">
@@ -111,20 +112,24 @@ export default function DilemaPage({ id, nav }) {
         </div>
       )}
 
-      <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 12 }}>Qual é a sua posição?</p>
+      <p style={{ color: 'var(--muted)', fontSize: 12, marginBottom: 10, letterSpacing: '.3px' }}>
+        QUAL É A SUA POSIÇÃO?
+      </p>
       <div className="posicoes">
         {opcoes.map(o => (
           <button key={o.key}
             className={`posicao-btn ${posicao === o.key ? 'selected' : ''}`}
             onClick={() => setPosicao(o.key)}>
-            <span className="emoji">{o.emoji}</span>
+            <span className="letra">{o.key}</span>
             <span>{o.label}</span>
-            {posicao === o.key && <span style={{ marginLeft: 'auto', color: 'var(--accent)' }}>✓</span>}
+            {posicao === o.key && (
+              <span style={{ marginLeft: 'auto', color: 'var(--accent)', fontSize: 13 }}>✓</span>
+            )}
           </button>
         ))}
       </div>
 
-      <span className="campo-label">Justifique sua escolha (opcional)</span>
+      <span className="campo-label">JUSTIFIQUE SUA ESCOLHA (opcional)</span>
       <textarea
         placeholder="Por que você pensa assim? Argumente..."
         value={texto}
@@ -137,11 +142,11 @@ export default function DilemaPage({ id, nav }) {
 
       <button
         className="btn-primary btn"
-        style={{ width: '100%', fontSize: 16, padding: '15px' }}
+        style={{ width: '100%', fontSize: 15, padding: '14px' }}
         disabled={!posicao || loading}
         onClick={enviar}
       >
-        {enviado ? '✓ Enviado!' : loading ? 'Enviando...' : 'Enviar resposta →'}
+        {enviado ? '✓ Enviado!' : loading ? 'Enviando...' : 'Enviar resposta'}
       </button>
     </div>
   );

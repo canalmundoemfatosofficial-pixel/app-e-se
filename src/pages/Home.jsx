@@ -6,8 +6,8 @@ export default function Home({ nav }) {
 
   useEffect(() => { setDilemas(listarDilemas()); }, []);
 
-  const abertos   = dilemas.filter(d => d.status === 'aberto');
-  const fechados  = dilemas.filter(d => d.status === 'fechado');
+  const abertos  = dilemas.filter(d => d.status === 'aberto');
+  const fechados = dilemas.filter(d => d.status === 'fechado');
 
   return (
     <div className="app">
@@ -24,26 +24,22 @@ export default function Home({ nav }) {
 
       {dilemas.length === 0 && (
         <div className="empty">
-          <div className="ico">🦉</div>
+          <div className="ico">—</div>
           <p>Nenhum dilema disponível ainda.</p>
-          <p style={{ fontSize: 13, marginTop: 6 }}>Aguarde o professor abrir uma questão.</p>
+          <p style={{ fontSize: 12, marginTop: 6 }}>Aguarde o professor abrir uma questão.</p>
         </div>
       )}
 
       {abertos.length > 0 && (
         <>
-          <p style={{ color: 'var(--muted)', fontSize: 12, marginBottom: 10, fontWeight: 600, letterSpacing: 1 }}>
-            ABERTOS AGORA
-          </p>
+          <div className="section-label">Abertos agora</div>
           {abertos.map(d => <DilemaCard key={d.id} d={d} nav={nav} />)}
         </>
       )}
 
       {fechados.length > 0 && (
         <>
-          <p style={{ color: 'var(--muted)', fontSize: 12, marginBottom: 10, marginTop: 20, fontWeight: 600, letterSpacing: 1 }}>
-            ENCERRADOS
-          </p>
+          <div className="section-label">Encerrados</div>
           {fechados.map(d => <DilemaCard key={d.id} d={d} nav={nav} />)}
         </>
       )}
@@ -55,16 +51,19 @@ function DilemaCard({ d, nav }) {
   const placar = calcularPlacar(d.id);
   return (
     <div className="dilema-card" onClick={() => nav('dilema', { id: d.id })}>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <span className={`chip ${d.status}`}>{d.status === 'aberto' ? '● Aberto' : 'Encerrado'}</span>
-        <span className="chip" style={{ background: 'var(--border)', color: 'var(--muted)' }}>
-          Rodada {d.rodada}
+      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+        <span className={`chip ${d.status}`}>
+          {d.status === 'aberto' ? '● Aberto' : 'Encerrado'}
         </span>
+        {d.rodada > 1 && (
+          <span className="chip fechado">R{d.rodada}</span>
+        )}
       </div>
       <h2>{d.titulo}</h2>
       <div className="meta">
-        <span>🗳 {placar.total} {placar.total === 1 ? 'resposta' : 'respostas'}</span>
-        <span>· {new Date(d.criadoEm).toLocaleDateString('pt-BR')}</span>
+        <span>{placar.total} {placar.total === 1 ? 'resposta' : 'respostas'}</span>
+        <span>·</span>
+        <span>{new Date(d.criadoEm).toLocaleDateString('pt-BR')}</span>
       </div>
     </div>
   );
