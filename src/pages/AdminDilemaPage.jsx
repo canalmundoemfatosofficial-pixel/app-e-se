@@ -1,23 +1,13 @@
 import { useState, useEffect } from 'react';
 import { getDilema, listarRespostas, calcularPlacar, extrairPalavrasFrequentes, exportarCSV } from '../db';
-import { supabase } from '../supabase';
 
 export default function AdminDilemaPage({ id, nav }) {
   const [dilema, setDilema]       = useState(null);
   const [respostas, setRespostas] = useState([]);
 
-  async function carregar() {
-    const [d, rs] = await Promise.all([getDilema(id), listarRespostas(id)]);
-    setDilema(d);
-    setRespostas(rs);
-  }
-
   useEffect(() => {
-    carregar();
-    const channel = supabase.channel('admin-dilema-' + id)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'respostas', filter: `dilemaId=eq.${id}` }, carregar)
-      .subscribe();
-    return () => supabase.removeChannel(channel);
+    setDilema(getDilema(id));
+    setRespostas(listarRespostas(id));
   }, [id]);
 
   if (!dilema) return (
@@ -27,7 +17,7 @@ export default function AdminDilemaPage({ id, nav }) {
     </div>
   );
 
-  const placar  = calcularPlacar(respostas);
+  const placar   = calcularPlacar(respostas);
   const palavras = extrairPalavrasFrequentes(respostas);
 
   const barras = [
@@ -37,7 +27,7 @@ export default function AdminDilemaPage({ id, nav }) {
   ];
 
   function baixarCSV() {
-    const csv = exportarCSV(id, respostas);
+    const csv  = exportarCSV(id, respostas);
     const blob = new Blob([csv], { type: 'text/csv' });
     const url  = URL.createObjectURL(blob);
     const a    = document.createElement('a');
@@ -92,9 +82,7 @@ export default function AdminDilemaPage({ id, nav }) {
         <>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <div className="section-label" style={{ margin: 0 }}>Respostas individuais</div>
-            <button className="btn-ghost btn" style={{ fontSize: 12 }} onClick={baixarCSV}>
-              ↓ CSV
-            </button>
+            <button className="btn-ghost btn" style={{ fontSize: 12 }} onClick={baixarCSV}>↓ CSV</button>
           </div>
           {respostas.map(r => (
             <div key={r.id} style={{

@@ -1,23 +1,11 @@
 import { useState, useEffect } from 'react';
-import { listarDilemas, calcularPlacar } from '../db';
-import { supabase } from '../supabase';
+import { listarDilemas } from '../db';
 
 export default function Home({ nav }) {
   const [dilemas, setDilemas] = useState([]);
-  const [contagens, setContagens] = useState({});
-
-  async function carregar() {
-    const lista = await listarDilemas();
-    setDilemas(lista);
-  }
 
   useEffect(() => {
-    carregar();
-    const channel = supabase.channel('home-dilemas')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'dilemas' }, carregar)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'respostas' }, carregar)
-      .subscribe();
-    return () => supabase.removeChannel(channel);
+    setDilemas(listarDilemas());
   }, []);
 
   const abertos  = dilemas.filter(d => d.status === 'aberto');

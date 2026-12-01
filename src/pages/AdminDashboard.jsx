@@ -1,45 +1,29 @@
 import { useState, useEffect } from 'react';
 import { listarDilemas, criarDilema, atualizarDilema, excluirDilema, listarRespostas, calcularPlacar } from '../db';
-import { supabase } from '../supabase';
 
 const VAZIO = { titulo: '', descricao: '', videoUrl: '', opcaoA: 'Sim', opcaoB: 'Não', opcaoC: 'Depende' };
 
 export default function AdminDashboard({ nav }) {
   const [dilemas, setDilemas] = useState([]);
-  const [contagens, setContagens] = useState({});
   const [form, setForm]       = useState(null);
   const [dados, setDados]     = useState(VAZIO);
   const [toast, setToast]     = useState('');
 
-  async function carregar() {
-    const lista = await listarDilemas();
-    setDilemas(lista);
-    const c = {};
-    await Promise.all(lista.map(async d => {
-      const rs = await listarRespostas(d.id);
-      c[d.id] = calcularPlacar(rs).total;
-    }));
-    setContagens(c);
+  function carregar() {
+    setDilemas(listarDilemas());
   }
 
-  useEffect(() => {
-    carregar();
-    const channel = supabase.channel('admin-dash')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'dilemas' }, carregar)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'respostas' }, carregar)
-      .subscribe();
-    return () => supabase.removeChannel(channel);
-  }, []);
+  useEffect(() => { carregar(); }, []);
 
   function msg(t) { setToast(t); setTimeout(() => setToast(''), 2500); }
 
-  async function salvar() {
+  function salvar() {
     if (!dados.titulo.trim()) return;
     if (form === 'novo') {
-      await criarDilema(dados);
+      criarDilema(dados);
       msg('Dilema criado!');
     } else {
-      await atualizarDilema(form, { titulo: dados.titulo, descricao: dados.descricao, videoUrl: dados.videoUrl, opcaoA: dados.opcaoA, opcaoB: dados.opcaoB, opcaoC: dados.opcaoC });
+      atualizarDilema(form, { titulo: dados.titulo, descricao: dados.descricao, videoUrl: dados.videoUrl, opcaoA: dados.opcaoA, opcaoB: dados.opcaoB, opcaoC: dados.opcaoC });
       msg('Salvo!');
     }
     setForm(null);
@@ -47,19 +31,19 @@ export default function AdminDashboard({ nav }) {
     carregar();
   }
 
-  async function alterarStatus(d) {
+  function alterarStatus(d) {
     if (d.status === 'aberto') {
-      await atualizarDilema(d.id, { status: 'fechado' });
+      atualizarDilema(d.id, { status: 'fechado' });
       msg('Encerrado.');
     } else {
-      await atualizarDilema(d.id, { status: 'aberto', rodada: d.rodada + 1 });
+      atualizarDilema(d.id, { status: 'aberto', rodada: d.rodada + 1 });
       msg(`Rodada ${d.rodada + 1} aberta!`);
     }
     carregar();
   }
 
-  async function excluir(id) {
-    await excluirDilema(id);
+  function excluir(id) {
+    excluirDilema(id);
     msg('Excluído.');
     carregar();
   }
@@ -125,32 +109,34 @@ export default function AdminDashboard({ nav }) {
         </div>
       )}
 
-      {dilemas.map(d => (
-        <div key={d.id} className="dilema-card" style={{ cursor: 'default' }}>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 8 }}>
-            <span className={`chip ${d.status}`}>{d.status === 'aberto' ? '● Aberto' : 'Encerrado'}</span>
-            {d.rodada > 1 && <span className="chip fechado">R{d.rodada}</span>}
-            <span style={{ marginLeft: 'auto', color: 'var(--muted)', fontSize: 12 }}>
-              {contagens[d.id] ?? 0} respostas
-            </span>
+      {dilemas.map(d => {
+        const rs = listarRespostas(d.id);
+        const total = calcularPlacar(rs).total;
+        return (
+          <div key={d.id} className="dilema-card" style={{ cursor: 'default' }}>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 8 }}>
+              <span className={`chip ${d.status}`}>{d.status === 'aberto' ? '● Aberto' : 'Encerrado'}</span>
+              {d.rodada > 1 && <span className="chip fechado">R{d.rodada}</span>}
+              <span style={{ marginLeft: 'auto', color: 'var(--muted)', fontSize: 12 }}>{total} respostas</span>
+            </div>
+            <h2 style={{ marginBottom: 10 }}>{d.titulo}</h2>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button className="btn-ghost btn" style={{ fontSize: 12 }}
+                onClick={() => nav('admin-dilema', { id: d.id })}>Ver detalhes</button>
+              <button className="btn-ghost btn" style={{ fontSize: 12 }}
+                onClick={() => editar(d)}>Editar</button>
+              <button className="btn-ghost btn" style={{ fontSize: 12 }}
+                onClick={() => alterarStatus(d)}>
+                {d.status === 'aberto' ? 'Encerrar' : 'Nova rodada'}
+              </button>
+              <button className="btn-ghost btn" style={{ fontSize: 12, color: '#ef4444' }}
+                onClick={() => { if (confirm('Excluir este dilema?')) excluir(d.id); }}>
+                Excluir
+              </button>
+            </div>
           </div>
-          <h2 style={{ marginBottom: 10 }}>{d.titulo}</h2>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button className="btn-ghost btn" style={{ fontSize: 12 }}
-              onClick={() => nav('admin-dilema', { id: d.id })}>Ver detalhes</button>
-            <button className="btn-ghost btn" style={{ fontSize: 12 }}
-              onClick={() => editar(d)}>Editar</button>
-            <button className="btn-ghost btn" style={{ fontSize: 12 }}
-              onClick={() => alterarStatus(d)}>
-              {d.status === 'aberto' ? 'Encerrar' : 'Nova rodada'}
-            </button>
-            <button className="btn-ghost btn" style={{ fontSize: 12, color: '#ef4444' }}
-              onClick={() => { if (confirm('Excluir este dilema?')) excluir(d.id); }}>
-              Excluir
-            </button>
-          </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

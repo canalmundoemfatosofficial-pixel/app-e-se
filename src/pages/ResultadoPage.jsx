@@ -1,23 +1,13 @@
 import { useState, useEffect } from 'react';
 import { getDilema, listarRespostas, calcularPlacar } from '../db';
-import { supabase } from '../supabase';
 
 export default function ResultadoPage({ id, nav }) {
-  const [dilema, setDilema]     = useState(null);
+  const [dilema, setDilema]       = useState(null);
   const [respostas, setRespostas] = useState([]);
 
-  async function carregar() {
-    const [d, rs] = await Promise.all([getDilema(id), listarRespostas(id)]);
-    setDilema(d);
-    setRespostas(rs);
-  }
-
   useEffect(() => {
-    carregar();
-    const channel = supabase.channel('resultado-' + id)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'respostas', filter: `dilemaId=eq.${id}` }, carregar)
-      .subscribe();
-    return () => supabase.removeChannel(channel);
+    setDilema(getDilema(id));
+    setRespostas(listarRespostas(id));
   }, [id]);
 
   if (!dilema) return null;

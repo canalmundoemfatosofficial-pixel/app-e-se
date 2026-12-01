@@ -13,31 +13,14 @@ export default function DilemaPage({ id, nav }) {
   const [texto, setTexto]     = useState('');
   const [enviado, setEnviado] = useState(false);
   const [jaVotou, setJaVotou] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [carregando, setCarregando] = useState(true);
 
   const sessaoId = getSessaoId();
 
   useEffect(() => {
-    async function init() {
-      setCarregando(true);
-      const d = await getDilema(id);
-      setDilema(d);
-      if (d) {
-        const votou = await jaRespondeu(id, sessaoId, d.rodada);
-        setJaVotou(votou);
-      }
-      setCarregando(false);
-    }
-    init();
+    const d = getDilema(id);
+    setDilema(d);
+    if (d) setJaVotou(jaRespondeu(id, sessaoId, d.rodada));
   }, [id]);
-
-  if (carregando) return (
-    <div className="app">
-      <button className="back-btn" onClick={() => nav('home')}>← Voltar</button>
-      <p style={{ color: 'var(--muted)', fontSize: 13 }}>Carregando...</p>
-    </div>
-  );
 
   if (!dilema) return (
     <div className="app">
@@ -53,13 +36,11 @@ export default function DilemaPage({ id, nav }) {
     { key: 'C', label: dilema.opcaoC },
   ];
 
-  async function enviar() {
+  function enviar() {
     if (!posicao) return;
-    setLoading(true);
-    await responderDilema({ dilemaId: id, posicao, justificativa: texto.trim(), sessaoId, rodada: dilema.rodada });
-    setLoading(false);
+    responderDilema({ dilemaId: id, posicao, justificativa: texto.trim(), sessaoId, rodada: dilema.rodada });
     setEnviado(true);
-    setTimeout(() => nav('resultado', { id }), 1000);
+    setTimeout(() => nav('resultado', { id }), 800);
   }
 
   if (jaVotou && !enviado) return (
@@ -153,10 +134,10 @@ export default function DilemaPage({ id, nav }) {
       <button
         className="btn-primary btn"
         style={{ width: '100%', fontSize: 15, padding: '14px' }}
-        disabled={!posicao || loading}
+        disabled={!posicao}
         onClick={enviar}
       >
-        {enviado ? '✓ Enviado!' : loading ? 'Enviando...' : 'Enviar resposta'}
+        {enviado ? '✓ Enviado!' : 'Enviar resposta'}
       </button>
     </div>
   );
