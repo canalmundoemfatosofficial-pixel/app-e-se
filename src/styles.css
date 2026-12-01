@@ -1,0 +1,325 @@
+:root {
+  --bg: #0E0600;
+  --bg2: #1A0A02;
+  --card: #261208;
+  --accent: #C8622A;
+  --gold: #E8AF28;
+  --white: #FCF0E0;
+  --muted: #9A7055;
+  --border: #3D1E0A;
+  --danger: #dc2626;
+  --success: #16a34a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--white);
+  font-family: Poppins, system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+button, .btn {
+  font: inherit;
+  cursor: pointer;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 20px;
+  transition: opacity .15s, transform .1s;
+}
+button:active { transform: scale(.97); }
+button:disabled { opacity: .4; cursor: default; }
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--white);
+  font-weight: 700;
+}
+.btn-gold {
+  background: var(--gold);
+  color: var(--bg);
+  font-weight: 700;
+}
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Layout */
+.app { max-width: 680px; margin: 0 auto; padding: 0 16px 80px; }
+
+/* Header */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 0 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 24px;
+}
+.header-logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.header h1 { font-size: 18px; color: var(--gold); letter-spacing: .5px; }
+.header small { font-size: 11px; color: var(--muted); display: block; }
+
+/* Chip / badge */
+.chip {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: var(--accent);
+  color: var(--white);
+}
+.chip.fechado { background: var(--border); color: var(--muted); }
+.chip.aberto  { background: #16431a; color: #4ade80; }
+
+/* Card dilema */
+.dilema-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 14px;
+  cursor: pointer;
+  transition: border-color .2s;
+}
+.dilema-card:hover { border-color: var(--accent); }
+.dilema-card h2 { font-size: 17px; margin: 10px 0 8px; line-height: 1.4; }
+.dilema-card .meta { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 12px; }
+
+/* Tela dilema */
+.dilema-hero {
+  background: linear-gradient(160deg, var(--bg2), var(--bg));
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 28px 24px;
+  margin-bottom: 24px;
+  text-align: center;
+}
+.dilema-hero .ese-tag {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: 2px;
+  margin-bottom: 14px;
+}
+.dilema-hero h1 { font-size: 22px; line-height: 1.4; margin-bottom: 18px; }
+
+.yt-embed {
+  position: relative;
+  padding-bottom: 56.25%;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.yt-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+/* Opcoes de posição */
+.posicoes { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+.posicao-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  text-align: left;
+  color: var(--white);
+  font-size: 15px;
+  transition: border-color .2s, background .2s;
+}
+.posicao-btn:hover { border-color: var(--accent); }
+.posicao-btn.selected { border-color: var(--accent); background: #2a1206; }
+.posicao-btn .emoji { font-size: 26px; }
+
+/* Justificativa */
+.campo-label { font-size: 13px; color: var(--muted); margin-bottom: 8px; display: block; }
+textarea {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--white);
+  font: 15px/1.5 Poppins, sans-serif;
+  padding: 14px;
+  resize: vertical;
+  min-height: 110px;
+}
+textarea:focus { outline: none; border-color: var(--accent); }
+textarea::placeholder { color: var(--muted); }
+
+/* Resultado / placar */
+.placar { margin-bottom: 24px; }
+.placar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.placar-label { width: 90px; font-size: 13px; color: var(--muted); flex-shrink: 0; }
+.placar-bar-wrap {
+  flex: 1;
+  height: 18px;
+  background: var(--border);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.placar-bar { height: 100%; border-radius: 9px; transition: width .6s ease; }
+.bar-a { background: var(--accent); }
+.bar-b { background: var(--gold); }
+.bar-c { background: var(--muted); }
+.placar-pct { width: 38px; text-align: right; font-size: 13px; font-weight: 700; color: var(--gold); }
+
+/* Respostas lista (admin) */
+.resposta-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+.resposta-item .r-head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.resposta-item .r-txt { font-size: 14px; line-height: 1.5; color: var(--white); }
+.resposta-item .r-time { font-size: 11px; color: var(--muted); margin-left: auto; }
+
+/* Admin login */
+.login-box {
+  max-width: 380px;
+  margin: 80px auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 32px;
+  text-align: center;
+}
+.login-box h2 { margin-bottom: 6px; }
+.login-box p { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+.input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--white);
+  font: 15px Poppins, sans-serif;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+.input:focus { outline: none; border-color: var(--accent); }
+
+/* Stats admin */
+.stats-row { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.stat-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 18px;
+  flex: 1;
+  min-width: 100px;
+}
+.stat-box b { display: block; font-size: 28px; color: var(--gold); }
+.stat-box small { color: var(--muted); font-size: 12px; }
+
+/* Tabs */
+.tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+.tab-btn {
+  padding: 10px 16px;
+  border-radius: 10px 10px 0 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  border: none;
+}
+.tab-btn.active { background: var(--card); color: var(--white); border-bottom: 2px solid var(--accent); }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--success);
+  color: #fff;
+  padding: 12px 24px;
+  border-radius: 50px;
+  font-weight: 600;
+  font-size: 14px;
+  z-index: 999;
+  animation: slideUp .3s ease;
+}
+@keyframes slideUp { from { opacity: 0; transform: translateX(-50%) translateY(20px); } }
+
+/* Volta btn */
+.back-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  margin-bottom: 20px;
+}
+.back-btn:hover { color: var(--white); }
+
+/* Empty state */
+.empty { text-align: center; padding: 60px 20px; color: var(--muted); }
+.empty .ico { font-size: 48px; margin-bottom: 12px; }
+
+/* Rodada badge */
+.rodada-info {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 16px;
+  text-align: center;
+}
+.rodada-info strong { color: var(--gold); }
+
+/* Nuvem de palavras placeholder */
+.palavras-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 16px;
+  background: var(--card);
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.palavra-tag {
+  padding: 4px 12px;
+  border-radius: 20px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--white);
+}
+
+/* Export btn */
+.export-row { display: flex; justify-content: flex-end; margin-bottom: 14px; }
+
+@media (max-width: 480px) {
+  .dilema-hero h1 { font-size: 18px; }
+  .posicao-btn { font-size: 14px; }
+}
