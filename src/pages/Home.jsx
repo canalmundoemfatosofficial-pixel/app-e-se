@@ -1,10 +1,24 @@
 import { useState, useEffect } from 'react';
 import { listarDilemas, calcularPlacar } from '../db';
+import { supabase } from '../supabase';
 
 export default function Home({ nav }) {
   const [dilemas, setDilemas] = useState([]);
+  const [contagens, setContagens] = useState({});
 
-  useEffect(() => { setDilemas(listarDilemas()); }, []);
+  async function carregar() {
+    const lista = await listarDilemas();
+    setDilemas(lista);
+  }
+
+  useEffect(() => {
+    carregar();
+    const channel = supabase.channel('home-dilemas')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'dilemas' }, carregar)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'respostas' }, carregar)
+      .subscribe();
+    return () => supabase.removeChannel(channel);
+  }, []);
 
   const abertos  = dilemas.filter(d => d.status === 'aberto');
   const fechados = dilemas.filter(d => d.status === 'fechado');
@@ -48,21 +62,16 @@ export default function Home({ nav }) {
 }
 
 function DilemaCard({ d, nav }) {
-  const placar = calcularPlacar(d.id);
   return (
     <div className="dilema-card" onClick={() => nav('dilema', { id: d.id })}>
       <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         <span className={`chip ${d.status}`}>
           {d.status === 'aberto' ? '● Aberto' : 'Encerrado'}
         </span>
-        {d.rodada > 1 && (
-          <span className="chip fechado">R{d.rodada}</span>
-        )}
+        {d.rodada > 1 && <span className="chip fechado">R{d.rodada}</span>}
       </div>
       <h2>{d.titulo}</h2>
       <div className="meta">
-        <span>{placar.total} {placar.total === 1 ? 'resposta' : 'respostas'}</span>
-        <span>·</span>
         <span>{new Date(d.criadoEm).toLocaleDateString('pt-BR')}</span>
       </div>
     </div>

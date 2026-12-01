@@ -1,130 +1,111 @@
-// Camada de dados — localStorage agora, Supabase depois
-// Para migrar: substitua cada função pela chamada Supabase equivalente
+import { supabase } from './supabase'
 
-const KEY_DILEMAS   = 'ese_dilemas';
-const KEY_RESPOSTAS = 'ese_respostas';
-const KEY_SESSAO    = 'ese_sessao_id';
-
-// ID de sessão anônimo por dispositivo
+// Sessão anônima por dispositivo (mantida em localStorage)
+const KEY_SESSAO = 'ese_sessao_id'
 export function getSessaoId() {
-  let id = localStorage.getItem(KEY_SESSAO);
-  if (!id) {
-    id = 'sess_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-    localStorage.setItem(KEY_SESSAO, id);
-  }
-  return id;
+  let id = localStorage.getItem(KEY_SESSAO)
+  if (!id) { id = crypto.randomUUID(); localStorage.setItem(KEY_SESSAO, id) }
+  return id
 }
 
-function lerDilemas() {
-  try { return JSON.parse(localStorage.getItem(KEY_DILEMAS) || '[]'); }
-  catch { return []; }
-}
-function salvarDilemas(d) { localStorage.setItem(KEY_DILEMAS, JSON.stringify(d)); }
-
-function lerRespostas() {
-  try { return JSON.parse(localStorage.getItem(KEY_RESPOSTAS) || '[]'); }
-  catch { return []; }
-}
-function salvarRespostas(r) { localStorage.setItem(KEY_RESPOSTAS, JSON.stringify(r)); }
-
-// ── Dilemas ──────────────────────────────────────────────────────
-export function listarDilemas() {
-  return lerDilemas().sort((a, b) => new Date(b.criadoEm) - new Date(a.criadoEm));
+// ── DILEMAS ──────────────────────────────────────────────────
+export async function listarDilemas() {
+  const { data } = await supabase
+    .from('dilemas')
+    .select('*')
+    .order('criadoEm', { ascending: false })
+  return data || []
 }
 
-export function getDilema(id) {
-  return lerDilemas().find(d => d.id === id) || null;
+export async function getDilema(id) {
+  const { data } = await supabase
+    .from('dilemas')
+    .select('*')
+    .eq('id', id)
+    .single()
+  return data || null
 }
 
-export function criarDilema(dados) {
-  const dilemas = lerDilemas();
-  const novo = {
-    id: 'di_' + Date.now().toString(36),
-    titulo: dados.titulo,
-    descricao: dados.descricao || '',
-    videoUrl: dados.videoUrl || '',
-    opcaoA: dados.opcaoA || 'Sim',
-    opcaoB: dados.opcaoB || 'Não',
-    opcaoC: dados.opcaoC || 'Depende',
-    status: 'aberto',  // 'aberto' | 'fechado'
-    rodada: 1,
-    criadoEm: new Date().toISOString(),
-  };
-  dilemas.unshift(novo);
-  salvarDilemas(dilemas);
-  return novo;
+export async function criarDilema(dados) {
+  const id = 'di_' + Date.now().toString(36)
+  const { data } = await supabase
+    .from('dilemas')
+    .insert({ id, ...dados, status: 'aberto', rodada: 1, criadoEm: new Date().toISOString() })
+    .select()
+    .single()
+  return data
 }
 
-export function atualizarDilema(id, campos) {
-  const dilemas = lerDilemas().map(d => d.id === id ? { ...d, ...campos } : d);
-  salvarDilemas(dilemas);
+export async function atualizarDilema(id, campos) {
+  await supabase.from('dilemas').update(campos).eq('id', id)
 }
 
-export function excluirDilema(id) {
-  salvarDilemas(lerDilemas().filter(d => d.id !== id));
-  salvarRespostas(lerRespostas().filter(r => r.dilemaId !== id));
+export async function excluirDilema(id) {
+  await supabase.from('dilemas').delete().eq('id', id)
 }
 
-// ── Respostas ─────────────────────────────────────────────────────
-export function listarRespostas(dilemaId) {
-  return lerRespostas()
-    .filter(r => r.dilemaId === dilemaId)
-    .sort((a, b) => new Date(b.criadoEm) - new Date(a.criadoEm));
+// ── RESPOSTAS ─────────────────────────────────────────────────
+export async function listarRespostas(dilemaId) {
+  const { data } = await supabase
+    .from('respostas')
+    .select('*')
+    .eq('dilemaId', dilemaId)
+    .order('criadoEm', { ascending: false })
+  return data || []
 }
 
-export function jaRespondeu(dilemaId, sessaoId, rodada) {
-  return lerRespostas().some(
-    r => r.dilemaId === dilemaId && r.sessaoId === sessaoId && r.rodada === rodada
-  );
+export async function jaRespondeu(dilemaId, sessaoId, rodada) {
+  const { data } = await supabase
+    .from('respostas')
+    .select('id')
+    .eq('dilemaId', dilemaId)
+    .eq('sessaoId', sessaoId)
+    .eq('rodada', rodada)
+    .limit(1)
+  return data && data.length > 0
 }
 
-export function responderDilema({ dilemaId, posicao, justificativa, sessaoId, rodada }) {
-  const respostas = lerRespostas();
-  const nova = {
-    id: 'rsp_' + Date.now().toString(36),
-    dilemaId,
-    posicao,      // 'A' | 'B' | 'C'
-    justificativa,
-    sessaoId,
-    rodada,
-    criadoEm: new Date().toISOString(),
-  };
-  respostas.push(nova);
-  salvarRespostas(respostas);
-  return nova;
+export async function responderDilema({ dilemaId, posicao, justificativa, sessaoId, rodada }) {
+  const id = 'rs_' + Date.now().toString(36)
+  await supabase.from('respostas').insert({
+    id, dilemaId, posicao, justificativa, sessaoId, rodada, criadoEm: new Date().toISOString()
+  })
 }
 
-export function calcularPlacar(dilemaId) {
-  const respostas = lerRespostas().filter(r => r.dilemaId === dilemaId);
-  const total = respostas.length;
-  const contar = p => respostas.filter(r => r.posicao === p).length;
-  const a = contar('A'), b = contar('B'), c = contar('C');
-  const pct = n => total ? Math.round((n / total) * 100) : 0;
-  return { total, a, b, c, pctA: pct(a), pctB: pct(b), pctC: pct(c) };
+// ── CÁLCULOS (client-side, recebem array de respostas) ────────
+export function calcularPlacar(respostas) {
+  const total = respostas.length
+  const a = respostas.filter(r => r.posicao === 'A').length
+  const b = respostas.filter(r => r.posicao === 'B').length
+  const c = respostas.filter(r => r.posicao === 'C').length
+  const pct = n => total ? Math.round(n / total * 100) : 0
+  return { total, a, b, c, pctA: pct(a), pctB: pct(b), pctC: pct(c) }
 }
 
-export function extrairPalavrasFrequentes(dilemaId, limite = 20) {
-  const respostas = lerRespostas().filter(r => r.dilemaId === dilemaId && r.justificativa);
-  const stopwords = new Set(['de','a','o','e','que','em','para','com','um','uma','os','as','do','da','dos','das','ao','na','no','se','por','é','não','mas','ou','isso','esse','esta','este','foi','ser','ter','tem','mais','como','quando','porque','também','sua','seu','seus','suas','são','pela','pelo','isso']);
-  const freq = {};
+export function extrairPalavrasFrequentes(respostas, limite = 20) {
+  const STOP = new Set(['a','o','e','de','da','do','em','um','uma','para','que','se','na','no','com','por','as','os','ao','e','sao','ou','mas','mais','nao','sim','dos','das','pela','pelo','isso','esse','esta','ser','ter','foi'])
+  const freq = {}
   respostas.forEach(r => {
+    if (!r.justificativa) return
     r.justificativa.toLowerCase()
-      .replace(/[^a-záéíóúâêôãõç\s]/g, '')
+      .replace(/[^a-z\s]/g, '')
       .split(/\s+/)
-      .filter(w => w.length > 3 && !stopwords.has(w))
-      .forEach(w => { freq[w] = (freq[w] || 0) + 1; });
-  });
+      .forEach(w => {
+        if (w.length > 3 && !STOP.has(w)) freq[w] = (freq[w] || 0) + 1
+      })
+  })
   return Object.entries(freq)
-    .sort((a, b) => b[1] - a[1])
+    .map(([palavra, contagem]) => ({ palavra, contagem }))
+    .sort((a, b) => b.contagem - a.contagem)
     .slice(0, limite)
-    .map(([palavra, contagem]) => ({ palavra, contagem }));
 }
 
-export function exportarCSV(dilemaId) {
-  const respostas = lerRespostas().filter(r => r.dilemaId === dilemaId);
-  const header = 'id,posicao,justificativa,rodada,criadoEm';
+export function exportarCSV(dilemaId, respostas) {
+  const header = 'id,dilemaId,posicao,justificativa,sessaoId,rodada,criadoEm'
   const rows = respostas.map(r =>
-    [r.id, r.posicao, `"${(r.justificativa || '').replace(/"/g, '""')}"`, r.rodada, r.criadoEm].join(',')
-  );
-  return [header, ...rows].join('\n');
+    [r.id, r.dilemaId, r.posicao,
+      `"${(r.justificativa || '').replace(/"/g, '""')}"`,
+      r.sessaoId, r.rodada, r.criadoEm].join(',')
+  )
+  return [header, ...rows].join('\n')
 }

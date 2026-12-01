@@ -1,23 +1,33 @@
 import { useState, useEffect } from 'react';
-import { getDilema, calcularPlacar, listarRespostas } from '../db';
+import { getDilema, listarRespostas, calcularPlacar } from '../db';
+import { supabase } from '../supabase';
 
 export default function ResultadoPage({ id, nav }) {
-  const [dilema, setDilema]   = useState(null);
-  const [placar, setPlacar]   = useState(null);
+  const [dilema, setDilema]     = useState(null);
+  const [respostas, setRespostas] = useState([]);
+
+  async function carregar() {
+    const [d, rs] = await Promise.all([getDilema(id), listarRespostas(id)]);
+    setDilema(d);
+    setRespostas(rs);
+  }
 
   useEffect(() => {
-    setDilema(getDilema(id));
-    setPlacar(calcularPlacar(id));
+    carregar();
+    const channel = supabase.channel('resultado-' + id)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'respostas', filter: `dilemaId=eq.${id}` }, carregar)
+      .subscribe();
+    return () => supabase.removeChannel(channel);
   }, [id]);
 
-  if (!dilema || !placar) return null;
+  if (!dilema) return null;
 
+  const placar = calcularPlacar(respostas);
   const barras = [
     { key: 'A', label: dilema.opcaoA, pct: placar.pctA, n: placar.a, cls: 'bar-a' },
     { key: 'B', label: dilema.opcaoB, pct: placar.pctB, n: placar.b, cls: 'bar-b' },
     { key: 'C', label: dilema.opcaoC, pct: placar.pctC, n: placar.c, cls: 'bar-c' },
   ];
-
   const lider = barras.reduce((a, b) => b.n > a.n ? b : a, barras[0]);
 
   return (
@@ -34,15 +44,10 @@ export default function ResultadoPage({ id, nav }) {
 
       {placar.total > 0 && (
         <div style={{
-          background: 'var(--card)',
-          border: '1px solid var(--border)',
-          borderRadius: 14,
-          padding: '12px 16px',
-          marginBottom: 20,
-          fontSize: 14,
-          color: 'var(--muted)'
+          background: 'var(--card)', border: '1px solid var(--border)',
+          borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 14, color: 'var(--muted2)'
         }}>
-          A maioria escolheu <strong style={{ color: 'var(--gold)' }}>{lider.label}</strong> com {lider.pct}% dos votos.
+          A maioria escolheu <strong style={{ color: 'var(--fg)' }}>{lider.label}</strong> com {lider.pct}% dos votos.
         </div>
       )}
 
@@ -60,7 +65,7 @@ export default function ResultadoPage({ id, nav }) {
 
       {placar.total === 0 && (
         <div className="empty">
-          <div className="ico">🗳</div>
+          <div className="ico">—</div>
           <p>Nenhuma resposta ainda.</p>
         </div>
       )}

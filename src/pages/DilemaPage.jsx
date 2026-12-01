@@ -14,14 +14,30 @@ export default function DilemaPage({ id, nav }) {
   const [enviado, setEnviado] = useState(false);
   const [jaVotou, setJaVotou] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [carregando, setCarregando] = useState(true);
 
   const sessaoId = getSessaoId();
 
   useEffect(() => {
-    const d = getDilema(id);
-    setDilema(d);
-    if (d) setJaVotou(jaRespondeu(id, sessaoId, d.rodada));
+    async function init() {
+      setCarregando(true);
+      const d = await getDilema(id);
+      setDilema(d);
+      if (d) {
+        const votou = await jaRespondeu(id, sessaoId, d.rodada);
+        setJaVotou(votou);
+      }
+      setCarregando(false);
+    }
+    init();
   }, [id]);
+
+  if (carregando) return (
+    <div className="app">
+      <button className="back-btn" onClick={() => nav('home')}>← Voltar</button>
+      <p style={{ color: 'var(--muted)', fontSize: 13 }}>Carregando...</p>
+    </div>
+  );
 
   if (!dilema) return (
     <div className="app">
@@ -40,47 +56,43 @@ export default function DilemaPage({ id, nav }) {
   async function enviar() {
     if (!posicao) return;
     setLoading(true);
-    responderDilema({ dilemaId: id, posicao, justificativa: texto.trim(), sessaoId, rodada: dilema.rodada });
+    await responderDilema({ dilemaId: id, posicao, justificativa: texto.trim(), sessaoId, rodada: dilema.rodada });
     setLoading(false);
     setEnviado(true);
-    setTimeout(() => nav('resultado', { id }), 1200);
+    setTimeout(() => nav('resultado', { id }), 1000);
   }
 
-  if (jaVotou && !enviado) {
-    return (
-      <div className="app">
-        <button className="back-btn" onClick={() => nav('home')}>← Voltar</button>
-        <div className="dilema-hero">
-          <span className="ese-tag">E SE?</span>
-          <h1>{dilema.titulo}</h1>
-        </div>
-        <div className="rodada-info">
-          Você já respondeu esta rodada. <strong>Ver os resultados?</strong>
-        </div>
-        <button className="btn-primary btn" style={{ width: '100%' }}
-          onClick={() => nav('resultado', { id })}>
-          Ver placar →
-        </button>
+  if (jaVotou && !enviado) return (
+    <div className="app">
+      <button className="back-btn" onClick={() => nav('home')}>← Voltar</button>
+      <div className="dilema-hero">
+        <span className="ese-tag">E SE?</span>
+        <h1>{dilema.titulo}</h1>
       </div>
-    );
-  }
+      <div className="rodada-info">
+        Você já respondeu esta rodada. <strong>Ver os resultados?</strong>
+      </div>
+      <button className="btn-primary btn" style={{ width: '100%' }}
+        onClick={() => nav('resultado', { id })}>
+        Ver placar →
+      </button>
+    </div>
+  );
 
-  if (dilema.status === 'fechado') {
-    return (
-      <div className="app">
-        <button className="back-btn" onClick={() => nav('home')}>← Voltar</button>
-        <div className="dilema-hero">
-          <span className="ese-tag">E SE?</span>
-          <h1>{dilema.titulo}</h1>
-        </div>
-        <div className="rodada-info">Este dilema está <strong>encerrado</strong>. Veja o placar final.</div>
-        <button className="btn-primary btn" style={{ width: '100%' }}
-          onClick={() => nav('resultado', { id })}>
-          Ver placar →
-        </button>
+  if (dilema.status === 'fechado') return (
+    <div className="app">
+      <button className="back-btn" onClick={() => nav('home')}>← Voltar</button>
+      <div className="dilema-hero">
+        <span className="ese-tag">E SE?</span>
+        <h1>{dilema.titulo}</h1>
       </div>
-    );
-  }
+      <div className="rodada-info">Este dilema está <strong>encerrado</strong>. Veja o placar final.</div>
+      <button className="btn-primary btn" style={{ width: '100%' }}
+        onClick={() => nav('resultado', { id })}>
+        Ver placar →
+      </button>
+    </div>
+  );
 
   return (
     <div className="app">
@@ -90,9 +102,7 @@ export default function DilemaPage({ id, nav }) {
         <span className="ese-tag">E SE?</span>
         <h1>{dilema.titulo}</h1>
         {dilema.descricao && (
-          <p style={{ marginTop: 10, color: 'var(--muted2)', fontSize: 14 }}>
-            {dilema.descricao}
-          </p>
+          <p style={{ marginTop: 10, color: 'var(--muted2)', fontSize: 14 }}>{dilema.descricao}</p>
         )}
       </div>
 
